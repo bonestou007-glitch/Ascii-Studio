@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STITCH × ASCII Studio Pro</title>
+  <link rel="stylesheet" href="styles.css?v=11">
+</head>
+<body>
+<div id="app" class="skin-pro" data-mode="ascii">
+  <!-- ==================== ZERO-OVERFLOW PRO TOP BAR ==================== -->
+  <header class="top">
+    <div class="top-left">
+      <span class="logo">▚</span>
+      <span class="brand-name">STITCH<span>×</span>ASCII</span>
+      <div class="mode-switch" role="tablist" aria-label="Workspace mode">
+        <button type="button" role="tab" id="modeAscii" class="on" aria-selected="true">ASCII</button>
+        <button type="button" role="tab" id="modeEmb" aria-selected="false">Embroidery</button>
+      </div>
+      <span class="file" id="fname" title="Loaded file">sample-cat.jpg</span>
+    </div>
+
+    <div class="top-center">
+      <button class="btn icon" id="undo" title="Undo (⌘Z / Ctrl+Z)" aria-label="Undo">↶</button>
+      <button class="btn icon" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
+      <span class="sep"></span>
+      <div class="zoom-group">
+        <button type="button" id="zoomOut" title="Zoom out">−</button>
+        <button type="button" id="zoomFit" class="z-readout" title="Fit to screen">100%</button>
+        <button type="button" id="zoomIn" title="Zoom in">+</button>
+      </div>
+      <button class="btn" id="cmp" title="Compare original (C)">Compare</button>
+    </div>
+
+    <div class="top-right">
+      <label class="btn" id="openLbl" title="Open photo or video">
+        <span id="openTxt">Open</span>
+        <input type="file" id="file" hidden>
+      </label>
+
+      <div class="dropdown" id="samplesDrop">
+        <button type="button" class="btn" id="samplesBtn">Samples ▾</button>
+        <div class="dropdown-menu" role="menu">
+          <div class="dm-label">Sample Photos</div>
+          <button type="button" data-sample="cat">Tabby Cat <small>JPG</small></button>
+          <button type="button" data-sample="strawberry">Strawberry Patch <small>JPG</small></button>
+          <button type="button" data-sample="star">Yellow Star <small>JPG</small></button>
+          <div class="dm-hr ascii-only"></div>
+          <div class="dm-label ascii-only">Motion &amp; Live</div>
+          <button type="button" class="ascii-only" data-sample="video">Sample Video <small>MP4</small></button>
+          <button type="button" class="ascii-only" data-sample="camera">Live Camera <small>CAM</small></button>
+        </div>
+      </div>
+
+      <button type="button" class="btn" id="projectsBtn" title="Saved projects">Projects</button>
+      <button type="button" class="btn primary" id="exportModalBtn" title="Open Export Studio (E)">Export</button>
+      <select class="sel" id="themeSel" aria-label="App theme" title="App theme">
+        <option value="pro">Pro</option>
+        <option value="crt">CRT</option>
+        <option value="paper">Paper</option>
+      </select>
+      <button type="button" class="btn icon" id="helpBtn" title="Help (?)" aria-label="Help">?</button>
+    </div>
+  </header>
+
+  <!-- ==================== INTERACTIVE TOOL RAIL ==================== -->
+  <nav class="rail" aria-label="Canvas tools">
+    <div class="rail-group">
+      <button type="button" class="on" data-tool="select" title="Select / Pan / Drag Text (V)">⬉</button>
+      <button type="button" class="emb-only" data-tool="brush" title="Thread Brush — paint color on canvas (B)">✎</button>
+      <button type="button" class="emb-only" data-tool="line" title="Draw Straight Thread Line — hold Shift to snap (L)">╱</button>
+      <button type="button" class="emb-only" data-tool="eraser" title="Eraser — remove stitches (X)">⌫</button>
+      <button type="button" data-tool="eyedropper" title="Eyedropper — pick color from canvas (I)">◉</button>
+      <button type="button" class="emb-only" id="clearPaintBtn" title="Clear brush edits">↺</button>
+    </div>
+    <div class="rail-group">
+      <button type="button" class="emb-only" id="simToggleBtn" title="Stitch Player — watch sewing order (P)">▶</button>
+    </div>
+  </nav>
+
+  <!-- ==================== INTERACTIVE STAGE ==================== -->
+  <main class="stage tool-select" id="stage">
+    <div class="viewport" id="viewport">
+      <div class="frame" id="frame">
+        <canvas id="out"></canvas>
+        <canvas id="overlay"></canvas>
+        <img id="orig" alt="Original image">
+        <video id="vid" playsinline muted loop crossorigin="anonymous"></video>
+        <div class="split" id="splitL"></div>
+        <input type="range" id="splitR" min="0" max="100" value="50" aria-label="Compare split position">
+        <div class="rec-overlay" id="recOverlay">
+          <span class="rec-dot"></span>
+          <span id="recText">Recording… 0%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud" id="hud"></div>
+    <div class="tool-badge" id="toolBadge">Tool: Select · Drag text or pan</div>
+    <div class="hint" id="stageHint">Drop or paste JPG, PNG, GIF, TIFF, SVG, HEIC, BMP, RAW, or video</div>
+
+    <!-- Video transport (ASCII mode) -->
+    <div class="transport ascii-only" id="transport">
+      <button class="btn small" id="playBtn">Pause</button>
+      <input type="range" class="scrub" id="scrub" min="0" max="1" step="0.01" value="0" aria-label="Seek video">
+      <span class="time" id="timeTxt">0:00 / 0:00</span>
+      <select class="sel" id="speedSel" aria-label="Playback speed">
+        <option value="0.25">0.25×</option>
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+      </select>
+      <button class="btn small on" id="loopBtn">Loop</button>
+      <button class="btn small" id="muteBtn">Muted</button>
+      <button class="btn small primary" id="recBtn">Record</button>
+    </div>
+
+    <!-- Stitch simulator (Embroidery mode) -->
+    <div class="sim-bar emb-only" id="simBar">
+      <button class="btn small primary" id="simPlayBtn">Play</button>
+      <input type="range" class="scrub" id="simScrub" min="0" max="1" step="0.002" value="0" aria-label="Stitch progress">
+      <span class="time" id="simCount">0 / 0 stitches</span>
+      <select class="sel" id="simSpeed" aria-label="Simulation speed">
+        <option value="1">1×</option>
+        <option value="5" selected>5×</option>
+        <option value="20">20×</option>
+      </select>
+      <button class="btn small" id="simCloseBtn">Close</button>
+    </div>
+  </main>
+
+  <!-- ==================== FRIENDLY NUMBERED 4-TAB RIGHT INSPECTOR ==================== -->
+  <aside class="insp" id="insp">
+    <div class="insp-head">
+      <div class="insp-actions">
+        <button class="btn small" id="surpriseBtn">✦ Surprise me</button>
+        <button class="btn small" id="resetBtn">Reset</button>
+      </div>
+      <!-- ASCII Tabs -->
+      <div class="insp-tabs ascii-only" id="asciiTabs">
+        <button type="button" class="on" data-atab="glyphs">1. Size</button>
+        <button type="button" data-atab="tone">2. Light</button>
+        <button type="button" data-atab="fx">3. Color</button>
+        <button type="button" data-atab="atype">4. Poster</button>
+      </div>
+      <!-- Embroidery Tabs -->
+      <div class="insp-tabs emb-only" id="embTabs">
+        <button type="button" class="on" data-etab="stitch">1. Size</button>
+        <button type="button" data-etab="threads">2. Colors</button>
+        <button type="button" data-etab="lines">3. Lines</button>
+        <button type="button" data-etab="etype">4. Text</button>
+      </div>
+    </div>
+
+    <div class="insp-body">
+      <!-- ==================== ASCII PANES ==================== -->
+      <div class="ascii-only">
+        <div class="tab-pane on" data-apane="glyphs">
+          <section class="sec">
+            <div class="sec-head-row">
+              <h3>Output Size</h3>
+              <div class="unit-seg" id="asciiUnitSeg" aria-label="ASCII size unit">
+                <button type="button" data-unit="in" class="on">in</button>
+                <button type="button" data-unit="cm">cm</button>
+                <button type="button" data-unit="mm">mm</button>
+                <button type="button" data-unit="px">px</button>
+              </div>
+            </div>
+            <div class="size-grid">
+              <label class="size-field">Width
+                <div class="size-input-wrap"><input type="number" id="asciiWIn" step="0.1" min="0.5"><span class="u-lbl" data-ulbl="ascii">in</span></div>
+              </label>
+              <label class="size-field">Height
+                <div class="size-input-wrap"><input type="number" id="asciiHIn" step="0.1" min="0.5"><span class="u-lbl" data-ulbl="ascii">in</span></div>
+              </label>
+            </div>
+            <label class="tog">Keep image shape (Lock ratio)<input type="checkbox" data-k="lockRatio"></label>
+            <div class="row sel-row">
+              <span>Print quality</span>
+              <select class="sel full" data-k="dpi">
+                <option value="150">150 DPI (Web / Fast)</option>
+                <option value="300">300 DPI (Sharp Print)</option>
+              </select>
+            </div>
+            <div class="chips" id="asciiSizePresets">
+              <button type="button" class="chip" data-w="101.6" data-h="152.4" data-u="in">4×6"</button>
+              <button type="button" class="chip" data-w="203.2" data-h="254" data-u="in">8×10"</button>
+              <button type="button" class="chip" data-w="210" data-h="297" data-u="mm">A4</button>
+              <button type="button" class="chip" data-w="457.2" data-h="609.6" data-u="in">18×24"</button>
+              <button type="button" class="chip" data-w="254" data-h="254" data-u="in">10×10"</button>
+            </div>
+          </section>
+
+          <section class="sec">
+            <h3>Characters &amp; Detail</h3>
+            <div class="row"><span>Detail</span><input type="range" data-k="cols" min="40" max="240" step="2" title="Double-click to reset"><output data-out="cols"></output></div>
+            <div class="chips" data-seg="charset">
+              <button class="chip" data-v="classic">Classic</button>
+              <button class="chip" data-v="dense">Dense</button>
+              <button class="chip" data-v="blocks">░▒▓█</button>
+              <button class="chip" data-v="braille">Braille HD</button>
+              <button class="chip" data-v="dots">Dots</button>
+              <button class="chip" data-v="binary">01</button>
+              <button class="chip" data-v="lines">Lines</button>
+              <button class="chip" data-v="kanji">Kanji</button>
+              <button class="chip" data-v="custom">Custom</button>
+            </div>
+            <input class="txt" data-k="custom" placeholder="Custom ramp (dark → light)" id="customIn">
+            <div class="row"><span>Row gap</span><input type="range" data-k="spacing" min="70" max="150"><output data-out="spacing"></output></div>
+            <div class="row sel-row">
+              <span>Font</span>
+              <select class="sel full" data-k="font">
+                <option value="ui">System Mono</option>
+                <option value="courier">Courier New</option>
+                <option value="fira">Code Mono</option>
+              </select>
+            </div>
+            <label class="tog">Bold letters<input type="checkbox" data-k="bold"></label>
+            <label class="tog">Flip horizontally<input type="checkbox" data-k="mirror"></label>
+            <label class="tog">Include video audio<input type="checkbox" data-k="includeAudio"></label>
+          </section>
+        </div>
+
+        <div class="tab-pane" data-apane="tone">
+          <section class="sec">
+            <h3>Light &amp; Contrast</h3>
+            <div class="row"><span>Brightness</span><input type="range" data-k="bright" min="-50" max="50"><output data-out="bright"></output></div>
+            <div class="row"><span>Contrast</span><input type="range" data-k="contrast" min="-60" max="90"><output data-out="contrast"></output></div>
+            <div class="row"><span>Gamma</span><input type="range" data-k="gamma" min="0.4" max="2.5" step="0.05"><output data-out="gamma"></output></div>
+            <div class="row"><span>Hide dark BG</span><input type="range" data-k="cutoff" min="0" max="80"><output data-out="cutoff"></output></div>
+            <div class="row"><span>Sharpen</span><input type="range" data-k="sharpen" min="0" max="100"><output data-out="sharpen"></output></div>
+            <label class="tog">Invert light / dark<input type="checkbox" data-k="invert"></label>
+          </section>
+          <section class="sec">
+            <h3>Shading Pattern (Dither)</h3>
+            <div class="chips" data-seg="dither">
+              <button class="chip" data-v="none">Smooth</button>
+              <button class="chip" data-v="floyd">Floyd–Steinberg</button>
+              <button class="chip" data-v="bayer">Bayer Grid</button>
+              <button class="chip" data-v="atkinson">Atkinson</button>
+            </div>
+          </section>
+          <section class="sec">
+            <h3>Outline Edges</h3>
+            <label class="tog">Turn edges into / | \ lines<input type="checkbox" data-k="edges"></label>
+            <div class="row"><span>Sensitivity</span><input type="range" data-k="edgeT" min="5" max="80"><output data-out="edgeT"></output></div>
+            <label class="tog">Outlines only<input type="checkbox" data-k="edgeOnly"></label>
+          </section>
+        </div>
+
+        <div class="tab-pane" data-apane="fx">
+          <section class="sec">
+            <h3>Color Style</h3>
+            <div class="chips" data-seg="color">
+              <button class="chip" data-v="mono">1 Color</button>
+              <button class="chip" data-v="original">Photo Color</button>
+              <button class="chip" data-v="duotone">2 Colors</button>
+              <button class="chip" data-v="tritone">3 Colors</button>
+              <button class="chip" data-v="spectrum">Rainbow</button>
+              <button class="chip" data-v="thermal">Thermal</button>
+            </div>
+            <div class="row orig-only"><span>Vibrance</span><input type="range" data-k="sat" min="0" max="200"><output data-out="sat"></output></div>
+            <div class="row orig-only"><span>Brightness</span><input type="range" data-k="gain" min="50" max="250"><output data-out="gain"></output></div>
+            <div class="colors">
+              <label id="inkL"><input type="color" data-k="ink">Ink</label>
+              <label><input type="color" data-k="bg">Background</label>
+              <label class="duo"><input type="color" data-k="duoA">Dark color</label>
+              <label class="tri"><input type="color" data-k="triMid">Mid color</label>
+              <label class="duo"><input type="color" data-k="duoB">Light color</label>
+            </div>
+            <label class="tog">Transparent background<input type="checkbox" data-k="transparent"></label>
+          </section>
+          <section class="sec">
+            <h3>Special Effects</h3>
+            <div class="row"><span>Glow</span><input type="range" data-k="glow" min="0" max="20"><output data-out="glow"></output></div>
+            <div class="row"><span>3D RGB Shift</span><input type="range" data-k="chroma" min="0" max="6" step="0.5"><output data-out="chroma"></output></div>
+            <div class="row"><span>VHS Glitch</span><input type="range" data-k="glitch" min="0" max="100"><output data-out="glitch"></output></div>
+            <div class="row"><span>Film Grain</span><input type="range" data-k="grain" min="0" max="100"><output data-out="grain"></output></div>
+            <div class="row"><span>Vignette</span><input type="range" data-k="vignette" min="0" max="100"><output data-out="vignette"></output></div>
+            <label class="tog">CRT Scanlines<input type="checkbox" data-k="scan"></label>
+          </section>
+        </div>
+
+        <div class="tab-pane" data-apane="atype">
+          <section class="sec">
+            <h3>Text Title Overlay</h3>
+            <p class="helper-note">Tip: drag your title directly on the canvas with the Select tool (V).</p>
+            <input class="txt" data-k="asciiText" placeholder="Type title text over artwork...">
+            <div class="colors"><label><input type="color" data-k="asciiTextColor">Text color</label></div>
+            <div class="row"><span>Size</span><input type="range" data-k="asciiTextSize" min="4" max="24"><output data-out="asciiTextSize"></output></div>
+            <div class="row"><span>Left / Right</span><input type="range" data-k="asciiTextX" min="10" max="90"><output data-out="asciiTextX"></output></div>
+            <div class="row"><span>Up / Down</span><input type="range" data-k="asciiTextY" min="10" max="92"><output data-out="asciiTextY"></output></div>
+          </section>
+          <section class="sec">
+            <h3>Editorial Poster Frame</h3>
+            <label class="tog">Add poster frame &amp; caption<input type="checkbox" data-k="posterFrame"></label>
+            <input class="txt" data-k="posterTitle" placeholder="Poster caption title">
+            <div class="colors"><label><input type="color" data-k="frameColor">Frame color</label></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ==================== EMBROIDERY PANES ==================== -->
+      <div class="emb-only">
+        <!-- TAB 1: SIZE & STYLE -->
+        <div class="tab-pane on" data-epane="stitch">
+          <section class="sec">
+            <div class="sec-head-row">
+              <h3>Design Size</h3>
+              <div class="unit-seg" id="embUnitSeg" aria-label="Embroidery size unit">
+                <button type="button" data-unit="mm" class="on">mm</button>
+                <button type="button" data-unit="cm">cm</button>
+                <button type="button" data-unit="in">in</button>
+              </div>
+            </div>
+            <div class="size-grid">
+              <label class="size-field">Width
+                <div class="size-input-wrap"><input type="number" id="embWIn" step="1" min="10"><span class="u-lbl" data-ulbl="emb">mm</span></div>
+              </label>
+              <label class="size-field">Height
+                <div class="size-input-wrap"><input type="number" id="embHIn" step="1" min="10"><span class="u-lbl" data-ulbl="emb">mm</span></div>
+              </label>
+            </div>
+            <label class="tog">Keep photo shape (Lock ratio)<input type="checkbox" data-ek="lockRatio"></label>
+            <div class="chips" id="embSizePresets">
+              <button type="button" class="chip" data-w="50.8" data-h="50.8">2×2"</button>
+              <button type="button" class="chip" data-w="76.2" data-h="76.2">3×3"</button>
+              <button type="button" class="chip" data-w="101.6" data-h="101.6">4×4"</button>
+              <button type="button" class="chip" data-w="130" data-h="180">5×7"</button>
+              <button type="button" class="chip" data-w="150" data-h="240">6×10"</button>
+              <button type="button" class="chip" data-w="203.2" data-h="203.2">8×8"</button>
+            </div>
+          </section>
+
+          <section class="sec">
+            <h3>Choose Stitch Look</h3>
+            <div class="style-grid" data-eseg="style">
+              <button type="button" class="style-card" data-v="patch"><b>Patch + Border</b><small>Full fill with raised edge</small></button>
+              <button type="button" class="style-card" data-v="tatami"><b>Classic Fill</b><small>Tight flat brick stitching</small></button>
+              <button type="button" class="style-card" data-v="satin"><b>Glossy Satin</b><small>Smooth shiny long thread</small></button>
+              <button type="button" class="style-card" data-v="cross"><b>Cross-Stitch</b><small>Classic X-grid craft</small></button>
+              <button type="button" class="style-card" data-v="chain"><b>Chain Loop</b><small>Braided vintage texture</small></button>
+              <button type="button" class="style-card" data-v="running"><b>Hand Sketch</b><small>Light open line work</small></button>
+            </div>
+          </section>
+
+          <section class="sec">
+            <h3>Thread Feel</h3>
+            <div class="row"><span>Fullness</span><input type="range" data-ek="density" min="1" max="10" title="Double-click to reset"><output data-eout="density"></output></div>
+            <div class="row"><span>Shine</span><input type="range" data-ek="sheen" min="0" max="100"><output data-eout="sheen"></output></div>
+            <label class="tog">Show wooden hoop frame<input type="checkbox" data-ek="showHoop"></label>
+          </section>
+        </div>
+
+        <!-- TAB 2: COLORS & SEWING ORDER -->
+        <div class="tab-pane" data-epane="threads">
+          <section class="sec">
+            <h3>Sewing Order &amp; Colors</h3>
+            <div class="friendly-tip">
+              <b>Order matters:</b> <b>#1</b> sews first (bottom base) → the last color sews <b>on top</b>. Drag <b>⋮⋮</b> or tap <b>↑ ↓</b> to reorder both the preview and your exported machine file!
+            </div>
+            <div class="row"><span>Color count</span><input type="range" data-ek="colorCount" min="2" max="12"><output data-eout="colorCount"></output></div>
+            <div class="row sel-row">
+              <span>Color theme</span>
+              <select class="sel full" data-ek="palettePreset">
+                <option value="auto">Auto (from photo)</option>
+                <option value="pastel">Pastel Threads</option>
+                <option value="neon">Neon Threads</option>
+                <option value="vintage">Vintage Heirloom</option>
+                <option value="goldwork">Goldwork</option>
+                <option value="denim">Denim &amp; Cream</option>
+                <option value="sakura">Sakura</option>
+                <option value="mono">Monochrome</option>
+              </select>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn small" id="orderAutoBtn">Auto (Base → Top)</button>
+              <button type="button" class="btn small" id="orderRevBtn">Reverse ⇅</button>
+            </div>
+            <div class="thread-list" id="threadList"></div>
+          </section>
+
+          <section class="sec">
+            <h3>Background &amp; Fabric</h3>
+            <label class="tog">Remove photo background<input type="checkbox" data-ek="removeBg"></label>
+            <div class="row" id="bgTolRow"><span>Sensitivity</span><input type="range" data-ek="bgTolerance" min="2" max="45"><output data-eout="bgTolerance"></output></div>
+            <div class="chips" data-eseg="fabric">
+              <button class="chip" data-v="cotton">Cotton</button>
+              <button class="chip" data-v="linen">Linen</button>
+              <button class="chip" data-v="denim">Denim</button>
+              <button class="chip" data-v="twill">Black Twill</button>
+              <button class="chip" data-v="canvas">Canvas</button>
+              <button class="chip" data-v="felt">Felt</button>
+              <button class="chip" data-v="custom">Custom</button>
+              <button class="chip" data-v="transparent">Transparent</button>
+            </div>
+            <div class="colors" id="customFabRow">
+              <label><input type="color" data-ek="customFabric">Fabric color</label>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 3: STRAIGHT LINES, SMOOTHNESS & BORDER -->
+        <div class="tab-pane" data-epane="lines">
+          <section class="sec">
+            <h3>Shape Edges (Straight vs Curved)</h3>
+            <div class="btn-row" id="shapeModeBtns">
+              <button type="button" class="btn small" data-shape="vector">Vector Clean</button>
+              <button type="button" class="btn small" data-shape="crisp">Crisp Lines</button>
+              <button type="button" class="btn small" data-shape="curved">Smooth Curves</button>
+            </div>
+            <div class="row"><span>Straighten</span><input type="range" data-ek="edgeStraighten" min="0" max="100" step="5"><output data-eout="edgeStraighten"></output></div>
+            <p class="helper-note">Vector Clean keeps straight sides straight and curves smooth. Crisp Lines turns everything into straight segments.</p>
+            <label class="tog">Snap edges to 0° / 45° / 90°<input type="checkbox" data-ek="snapAngles"></label>
+            <div class="row"><span>Curve round</span><input type="range" data-ek="edgeSmooth" min="0" max="10"><output data-eout="edgeSmooth"></output></div>
+          </section>
+
+          <section class="sec">
+            <h3>Draw Straight Thread Line</h3>
+            <p class="helper-note">Drag across the canvas to stitch a perfectly straight satin line. Hold <b>Shift</b> to lock 0°/45°/90°.</p>
+            <button type="button" class="btn primary small" id="activateLineToolBtn" style="width:100%;justify-content:center;margin-bottom:8px">╱ Draw Straight Line on Canvas</button>
+            <div class="row"><span>Line width</span><input type="range" data-ek="lineWidthMm" min="0.6" max="5.0" step="0.2"><output data-eout="lineWidthMm"></output></div>
+            <div class="btn-row">
+              <button type="button" class="btn small" id="undoLineBtn">Undo line</button>
+              <button type="button" class="btn small" id="clearLinesBtn">Clear lines</button>
+            </div>
+            <div class="row" style="margin-top:10px"><span>Brush size</span><input type="range" id="brushSizeIn" min="1" max="14" value="4"><output id="brushSizeOut">4</output></div>
+          </section>
+
+          <section class="sec">
+            <h3>Thread Fill Direction</h3>
+            <div class="chips" id="anglePresets">
+              <button type="button" class="chip" data-angle="0">— 0°</button>
+              <button type="button" class="chip" data-angle="90">| 90°</button>
+              <button type="button" class="chip" data-angle="45">/ 45°</button>
+              <button type="button" class="chip" data-angle="135">\ 135°</button>
+            </div>
+            <div class="row"><span>Custom angle</span><input type="range" data-ek="angle" min="0" max="180" step="5"><output data-eout="angle"></output></div>
+            <label class="tog">Straight unbroken rows<input type="checkbox" data-ek="straightLines"></label>
+          </section>
+
+          <section class="sec">
+            <h3>Outer Satin Border</h3>
+            <label class="tog">Add raised satin border<input type="checkbox" data-ek="satinBorder"></label>
+            <label class="tog">Auto-match edge color<input type="checkbox" data-ek="borderAuto"></label>
+            <div class="row sel-row">
+              <span>Sew border</span>
+              <select class="sel full" data-ek="borderOrder">
+                <option value="last">Last (on top of edges)</option>
+                <option value="first">First (underneath fill)</option>
+              </select>
+            </div>
+            <div class="row"><span>Width (mm)</span><input type="range" data-ek="borderWidth" min="1.2" max="5.0" step="0.2"><output data-eout="borderWidth"></output></div>
+            <div class="colors" id="patchBorderRow">
+              <label><input type="color" data-ek="borderColor">Border color</label>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 4: TEXT & PHOTO -->
+        <div class="tab-pane" data-epane="etype">
+          <section class="sec">
+            <h3>Add Stitched Text</h3>
+            <p class="helper-note">Tip: drag text directly on the canvas with Select (V).</p>
+            <textarea class="txt" data-ek="text" id="embTextIn" placeholder="Type text to embroider..."></textarea>
+            <label class="tog">Text only (hide photo)<input type="checkbox" data-ek="textOnly"></label>
+            <div class="row sel-row">
+              <span>Font style</span>
+              <select class="sel full" data-ek="typoStyle">
+                <option value="varsity">Varsity Block</option>
+                <option value="serif">Classic Serif</option>
+                <option value="script">Script Cursive</option>
+                <option value="modern">Modern Sans</option>
+                <option value="gothic">Gothic Black</option>
+                <option value="typewriter">Typewriter</option>
+                <option value="retro">Retro Poster</option>
+                <option value="hand">Handwritten</option>
+                <option value="outline">Satin Outline</option>
+                <option value="arched">Arched Banner</option>
+              </select>
+            </div>
+            <div class="colors"><label><input type="color" data-ek="textColor">Text thread</label></div>
+            <div class="row"><span>Size</span><input type="range" data-ek="textSize" min="6" max="36"><output data-eout="textSize"></output></div>
+            <div class="row"><span>Curve arc</span><input type="range" data-ek="textArc" min="-80" max="80"><output data-eout="textArc"></output></div>
+            <div class="row"><span>Letter gap</span><input type="range" data-ek="textSpacing" min="-4" max="20"><output data-eout="textSpacing"></output></div>
+            <div class="row"><span>Rotate</span><input type="range" data-ek="textRot" min="-45" max="45"><output data-eout="textRot"></output></div>
+          </section>
+
+          <section class="sec">
+            <h3>Photo Tune-Up</h3>
+            <p class="helper-note">Adjust your photo before converting it into stitches.</p>
+            <div class="row"><span>Brightness</span><input type="range" data-ek="adjBright" min="-40" max="40"><output data-eout="adjBright"></output></div>
+            <div class="row"><span>Contrast</span><input type="range" data-ek="adjContrast" min="-40" max="60"><output data-eout="adjContrast"></output></div>
+            <div class="row"><span>Color boost</span><input type="range" data-ek="adjSat" min="0" max="200"><output data-eout="adjSat"></output></div>
+            <label class="tog">Flip horizontally<input type="checkbox" data-ek="adjMirror"></label>
+            <div class="btn-row">
+              <button type="button" class="btn small" id="adjRotBtn">Rotate 90°</button>
+              <button type="button" class="btn small" id="adjResetBtn">Reset photo</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <footer class="looks" id="looks"><span class="ttl">Looks</span></footer>
+
+  <div class="brush-cursor" id="brushCursor"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ==================== EXPORT STUDIO MODAL ==================== -->
+  <div class="modal" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="expTitle">Export Studio</h2>
+        <button class="btn icon" data-close="exportModal" aria-label="Close">×</button>
+      </div>
+
+      <div class="ascii-only">
+        <p class="helper-note" id="expAsciiMeta">Exports at your exact custom size in Tab 1.</p>
+        <div class="export-grid">
+          <button type="button" class="export-card" id="expAsciiPng"><b>.PNG Image</b><span>Sized exactly to your Width × Height &amp; DPI.</span></button>
+          <button type="button" class="export-card" id="expAsciiSvg"><b>.SVG Vector</b><span>Physical units for Figma, Illustrator &amp; print.</span></button>
+          <button type="button" class="export-card" id="expAsciiHtml"><b>.HTML Webpage</b><span>Standalone colored ASCII page to share.</span></button>
+          <button type="button" class="export-card" id="expAsciiTxt"><b>.TXT File</b><span>Plain monospace character output file.</span></button>
+          <button type="button" class="export-card" id="expAsciiCopy"><b>Copy Text</b><span>Copies ASCII art straight to your clipboard.</span></button>
+          <button type="button" class="export-card" id="expAsciiRec"><b>Record Video</b><span>Save animated ASCII clip as MP4 / WebM.</span></button>
+        </div>
+      </div>
+
+      <div class="emb-only">
+        <p class="helper-note" id="expEmbMeta">Exports in your exact custom size &amp; sewing order.</p>
+        <div class="row sel-row" style="max-width:260px">
+          <span>PNG preview</span>
+          <select class="sel full" id="embPngSize">
+            <option value="1200">1200 px</option>
+            <option value="1600" selected>1600 px</option>
+            <option value="2400">2400 px</option>
+          </select>
+        </div>
+        <div class="export-grid">
+          <button type="button" class="export-card" id="expDst"><b>.DST</b><span>Tajima &amp; industrial embroidery machines.</span></button>
+          <button type="button" class="export-card" id="expPes"><b>.PES</b><span>Brother &amp; Babylock home machines (PEC colors).</span></button>
+          <button type="button" class="export-card" id="expJef"><b>.JEF</b><span>Janome &amp; Elna embroidery machines.</span></button>
+          <button type="button" class="export-card" id="expExp"><b>.EXP</b><span>Melco &amp; Bernina stitch format.</span></button>
+          <button type="button" class="export-card" id="expEmbPng"><b>.PNG Preview</b><span>Ultra-crisp 3D thread &amp; satin border render.</span></button>
+          <button type="button" class="export-card" id="expSvg"><b>.SVG Vector</b><span>Scalable vector paths of every stitch.</span></button>
+          <button type="button" class="export-card" id="expSpec"><b>Spec Sheet</b><span>Printable color order chart &amp; stitch report.</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SAVED PROJECTS MODAL ==================== -->
+  <div class="modal" id="projectsModal" role="dialog" aria-modal="true" aria-labelledby="projTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="projTitle">Saved Projects</h2>
+        <button class="btn icon" data-close="projectsModal" aria-label="Close">×</button>
+      </div>
+      <div class="proj-save-row">
+        <input class="txt" id="projNameIn" placeholder="Name this design (e.g. Yellow Star Patch)...">
+        <button type="button" class="btn primary" id="projSaveBtn">Save current</button>
+      </div>
+      <div class="proj-grid" id="projGrid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== HELP MODAL ==================== -->
+  <div class="modal" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="helpTitle">STITCH × ASCII Studio Pro</h2>
+        <button class="btn icon" data-close="help" aria-label="Close help">×</button>
+      </div>
+      <ol>
+        <li><strong>Pick any custom size (`in`, `cm`, `mm`, `px`):</strong> go to tab <em>1. Size</em> in either ASCII or Embroidery mode, type any Width &amp; Height, or tap a quick preset.</li>
+        <li><strong>Control sewing order:</strong> in Embroidery → <em>2. Colors</em>, drag ⋮⋮ or click ↑ ↓ to choose which thread sews first (bottom) and which sews last (on top).</li>
+        <li><strong>True straight lines:</strong> in Embroidery → <em>3. Lines</em>, click <em>Crisp Lines</em> for razor-straight edges, or select <em>╱ Draw Straight Line</em> (<code>L</code>) and drag on the canvas (hold Shift to snap 0°/45°/90°).</li>
+        <li><strong>Export Studio (<code>E</code>):</strong> save <code>.DST</code>, <code>.PES</code>, <code>.JEF</code>, <code>.EXP</code>, <code>.SVG</code>, Printable Spec Sheets, <code>.PNG</code>, <code>.HTML</code>, <code>.TXT</code>, or recorded ASCII video.</li>
+      </ol>
+      <h3>Shortcuts</h3>
+      <div class="shortcuts">
+        <div><kbd>V</kbd> Select / Pan</div>
+        <div><kbd>B</kbd> Thread Brush</div>
+        <div><kbd>L</kbd> Straight Line</div>
+        <div><kbd>X</kbd> Eraser</div>
+        <div><kbd>I</kbd> Eyedropper</div>
+        <div><kbd>P</kbd> Stitch Player</div>
+        <div><kbd>C</kbd> Compare</div>
+        <div><kbd>E</kbd> Export Studio</div>
+        <div><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd> Undo / Redo</div>
+        <div><kbd>Space</kbd> Play / Pause</div>
+        <div><kbd>?</kbd> Help</div>
+        <div><kbd>Esc</kbd> Close modal</div>
+      </div>
+      <div class="modal-foot">
+        <span>Double-click any slider to reset it. 100% local &amp; private.</span>
+        <button class="btn primary" data-close="help">Got it</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="decoders.js?v=8"></script>
+<script src="engine.js?v=8"></script>
+<script src="embroidery.js?v=11"></script>
+<script src="app.js?v=11"></script>
+</body>
+</html>
