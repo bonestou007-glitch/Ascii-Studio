@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASCII Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app" class="skin-pro">
+  <header class="top">
+    <div class="brand">
+      <span class="logo">▚</span>
+      <b>ASCII Studio</b>
+      <span class="tagline">— a character darkroom</span>
+      <span class="file" id="fname">sample · portrait.png</span>
+    </div>
+    <div class="actions">
+      <button class="btn icon" id="undo" title="Undo (⌘Z / Ctrl+Z)" aria-label="Undo">↶</button>
+      <button class="btn icon" id="redo" title="Redo (⇧⌘Z / Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+      <span class="sep"></span>
+      <label class="btn" title="Open image or video">Open<input type="file" id="file" accept="image/*,video/*" hidden></label>
+      <button class="btn" id="sampleImgBtn">Sample image</button>
+      <button class="btn" id="sampleVidBtn">Sample video</button>
+      <button class="btn" id="camBtn">Camera</button>
+      <span class="sep"></span>
+      <button class="btn" id="cmp" title="Compare original (C)">Compare</button>
+      <button class="btn" id="copy">Copy text</button>
+      <button class="btn primary" id="export" title="Export PNG (E)">Export PNG</button>
+      <span class="sep"></span>
+      <select class="sel" id="themeSel" aria-label="App theme" title="App theme">
+        <option value="pro">Studio Pro</option>
+        <option value="crt">Terminal</option>
+        <option value="paper">Paper</option>
+      </select>
+      <button class="btn icon" id="helpBtn" title="Help (?)" aria-label="Help">?</button>
+    </div>
+  </header>
+
+  <nav class="rail" aria-label="Sections">
+    <button data-go="s-src" title="Source">▶</button>
+    <button data-go="s-char" title="Characters">Aa</button>
+    <button data-go="s-tone" title="Tone">◐</button>
+    <button data-go="s-dith" title="Dither">▦</button>
+    <button data-go="s-edge" title="Edges">⟋</button>
+    <button data-go="s-color" title="Color">◑</button>
+    <button data-go="s-fx" title="Effects">✦</button>
+  </nav>
+
+  <main class="stage" id="stage">
+    <div class="frame" id="frame">
+      <canvas id="out"></canvas>
+      <img id="orig" alt="Original image">
+      <video id="vid" playsinline muted loop crossorigin="anonymous"></video>
+      <div class="split" id="splitL"></div>
+      <input type="range" id="splitR" min="0" max="100" value="50" aria-label="Compare split position">
+      <div class="rec-overlay" id="recOverlay">
+        <span class="rec-dot"></span>
+        <span id="recText">Recording… 0%</span>
+      </div>
+    </div>
+    <div class="hud" id="hud"></div>
+    <div class="hint">Drop or paste an image or video anywhere</div>
+
+    <div class="transport" id="transport">
+      <button class="btn small" id="playBtn">Pause</button>
+      <input type="range" class="scrub" id="scrub" min="0" max="1" step="0.01" value="0" aria-label="Seek video">
+      <span class="time" id="timeTxt">0:00 / 0:00</span>
+      <select class="sel" id="speedSel" aria-label="Playback speed" title="Speed">
+        <option value="0.25">0.25×</option>
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+      </select>
+      <button class="btn small on" id="loopBtn" title="Toggle loop">Loop</button>
+      <button class="btn small" id="muteBtn" title="Mute / Unmute">Muted</button>
+      <button class="btn small primary" id="recBtn" title="Record video (R)">Record</button>
+    </div>
+  </main>
+
+  <aside class="insp" id="insp">
+    <div class="insp-top">
+      <button class="btn small" id="surpriseBtn">✦ Surprise me</button>
+      <button class="btn small" id="resetBtn">Reset</button>
+    </div>
+
+    <section class="sec" id="s-src">
+      <h3>Source</h3>
+      <label class="tog">Mirror<input type="checkbox" data-k="mirror"></label>
+      <div class="row sel-row">
+        <span>Export glyph size</span>
+        <select class="sel full" data-k="exportSize">
+          <option value="12">12 px</option>
+          <option value="16">16 px</option>
+          <option value="20">20 px</option>
+          <option value="24">24 px</option>
+        </select>
+      </div>
+      <label class="tog">Include audio<input type="checkbox" data-k="includeAudio"></label>
+    </section>
+
+    <section class="sec" id="s-char">
+      <h3>Characters</h3>
+      <div class="row"><span>Columns</span><input type="range" data-k="cols" min="40" max="240" step="2"><output data-out="cols"></output></div>
+      <div class="chips" data-seg="charset">
+        <button class="chip" data-v="classic">.:-=#@</button>
+        <button class="chip" data-v="dense">Dense</button>
+        <button class="chip" data-v="blocks">░▒▓█</button>
+        <button class="chip" data-v="dots">·•●</button>
+        <button class="chip" data-v="binary">01</button>
+        <button class="chip" data-v="lines">-=≡</button>
+        <button class="chip" data-v="custom">Custom</button>
+      </div>
+      <input class="txt" data-k="custom" placeholder="Type your own characters" id="customIn">
+      <div class="row"><span>Spacing</span><input type="range" data-k="spacing" min="70" max="150"><output data-out="spacing"></output></div>
+      <div class="row sel-row">
+        <span>Font</span>
+        <select class="sel full" data-k="font">
+          <option value="ui">System Mono</option>
+          <option value="courier">Courier New</option>
+        </select>
+      </div>
+      <label class="tog">Bold<input type="checkbox" data-k="bold"></label>
+    </section>
+
+    <section class="sec" id="s-tone">
+      <h3>Tone</h3>
+      <div class="row"><span>Brightness</span><input type="range" data-k="bright" min="-50" max="50"><output data-out="bright"></output></div>
+      <div class="row"><span>Contrast</span><input type="range" data-k="contrast" min="-60" max="90"><output data-out="contrast"></output></div>
+      <div class="row"><span>Gamma</span><input type="range" data-k="gamma" min="0.4" max="2.5" step="0.05"><output data-out="gamma"></output></div>
+      <div class="row"><span>Cutoff</span><input type="range" data-k="cutoff" min="0" max="80"><output data-out="cutoff"></output></div>
+      <div class="row"><span>Sharpen</span><input type="range" data-k="sharpen" min="0" max="100"><output data-out="sharpen"></output></div>
+      <label class="tog">Invert<input type="checkbox" data-k="invert"></label>
+    </section>
+
+    <section class="sec" id="s-dith">
+      <h3>Dither</h3>
+      <div class="chips" data-seg="dither">
+        <button class="chip" data-v="none">None</button>
+        <button class="chip" data-v="floyd">Floyd–Steinberg</button>
+        <button class="chip" data-v="bayer">Bayer</button>
+      </div>
+    </section>
+
+    <section class="sec" id="s-edge">
+      <h3>Edges</h3>
+      <label class="tog">Directional edge glyphs<input type="checkbox" data-k="edges"></label>
+      <div class="row"><span>Threshold</span><input type="range" data-k="edgeT" min="5" max="80"><output data-out="edgeT"></output></div>
+      <label class="tog">Line art only<input type="checkbox" data-k="edgeOnly"></label>
+    </section>
+
+    <section class="sec" id="s-color">
+      <h3>Color</h3>
+      <div class="chips" data-seg="color">
+        <button class="chip" data-v="mono">Mono</button>
+        <button class="chip" data-v="original">Original</button>
+        <button class="chip" data-v="duotone">Duotone</button>
+        <button class="chip" data-v="spectrum">Spectrum</button>
+      </div>
+      <div class="row orig-only"><span>Saturation</span><input type="range" data-k="sat" min="0" max="200"><output data-out="sat"></output></div>
+      <div class="row orig-only"><span>Color gain</span><input type="range" data-k="gain" min="50" max="250"><output data-out="gain"></output></div>
+      <div class="colors">
+        <label id="inkL"><input type="color" data-k="ink">Ink</label>
+        <label><input type="color" data-k="bg">Paper</label>
+        <label class="duo"><input type="color" data-k="duoA">Shadow</label>
+        <label class="duo"><input type="color" data-k="duoB">Light</label>
+      </div>
+      <label class="tog">Transparent background<input type="checkbox" data-k="transparent"></label>
+    </section>
+
+    <section class="sec" id="s-fx">
+      <h3>Effects</h3>
+      <div class="row"><span>Glow</span><input type="range" data-k="glow" min="0" max="20"><output data-out="glow"></output></div>
+      <div class="row"><span>Glitch</span><input type="range" data-k="glitch" min="0" max="100"><output data-out="glitch"></output></div>
+      <div class="row"><span>Vignette</span><input type="range" data-k="vignette" min="0" max="100"><output data-out="vignette"></output></div>
+      <label class="tog">Scanlines<input type="checkbox" data-k="scan"></label>
+    </section>
+  </aside>
+
+  <footer class="looks" id="looks"><span class="ttl">Looks</span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="helpTitle">How to use ASCII Studio</h2>
+        <button class="btn icon" id="helpClose" aria-label="Close help">×</button>
+      </div>
+      <ol>
+        <li><strong>Open media:</strong> click <em>Open</em> (or drop/paste an image or video), try <em>Sample image</em> / <em>Sample video</em>, or turn on your <em>Camera</em>.</li>
+        <li><strong>Pick a Look:</strong> click a thumbnail along the bottom bar (try <em>Bloom</em> on video for glowing colored glyphs on black).</li>
+        <li><strong>Fine-tune:</strong> adjust columns, characters, cutoff, sharpen, dithering, edge glyphs, colors, and effects in the inspector panel.</li>
+        <li><strong>Compare:</strong> toggle <em>Compare</em> and drag the split slider to inspect the original next to the ASCII output.</li>
+        <li><strong>Export:</strong> click <em>Export PNG</em> for a crisp image, <em>Record</em> on video/camera to save a clip, or <em>Copy text</em> for plain characters.</li>
+      </ol>
+      <h3>Keyboard shortcuts</h3>
+      <div class="shortcuts">
+        <div><kbd>Space</kbd> Play / Pause</div>
+        <div><kbd>⌘Z</kbd> / <kbd>Ctrl+Z</kbd> Undo</div>
+        <div><kbd>⇧⌘Z</kbd> Redo</div>
+        <div><kbd>C</kbd> Compare</div>
+        <div><kbd>E</kbd> Export PNG</div>
+        <div><kbd>R</kbd> Record</div>
+        <div><kbd>?</kbd> Help</div>
+        <div><kbd>Esc</kbd> Close</div>
+      </div>
+      <div class="modal-foot">
+        <span>Everything runs locally in your browser. Nothing is uploaded.</span>
+        <button class="btn primary" id="helpGotIt">Got it</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
